@@ -1,0 +1,47 @@
+package com.tanman.ytdlpmusic.library
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+private class FakeHttpTransport(private val responses: Map<String, String>) : HttpTransport {
+    val requestedBodies = mutableListOf<String>()
+    override fun post(url: String, headers: Map<String, String>, jsonBody: String): String {
+        requestedBodies.add(jsonBody)
+        val key = if (jsonBody.contains("\"continuation\"")) "continuation" else "initial"
+        return responses[key] ?: error("No fake response for key $key")
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class YTMusicApiClientTest {
+    private fun loadFixture(name: String): String {
+        return javaClass.classLoader!!.getResourceAsStream(name)!!.bufferedReader().readText()
+    }
+
+    @Test
+    fun fetchLibraryPlaylists_parsesSinglePageResponse() {
+        val transport = FakeHttpTransport(mapOf("initial" to loadFixture("library_playlists_response.json")))
+        val client = YTMusicApiClient(transport, "__Secure-3PAPISID=xyz789")
+
+        val playlists = client.fetchLibraryPlaylists()
+
+        assertEquals(1, playlists.size)
+        assertEquals("PLtest123", playlists[0].id)
+        assertEquals(1, transport.requestedBodies.size)
+    }
+
+    @Test
+    fun fetchPlaylistTracks_stopsWhenNoContinuationToken() {
+        val transport = FakeHttpTransport(mapOf("initial" to loadFixture("playlist_tracks_response.json")))
+        val client = YTMusicApiClient(transport, "__Secure-3PAPISID=xyz789")
+
+        val tracks = client.fetchPlaylistTracks("PLtest123")
+
+        assertEquals(1, tracks.size)
+        assertEquals(1, transport.requestedBodies.size)
+    }
+}
