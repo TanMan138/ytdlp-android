@@ -1,6 +1,8 @@
 package com.tanman.ytdlpmusic.library
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 
 class LibraryRepository(
     private val dao: LibraryDao,
@@ -11,14 +13,16 @@ class LibraryRepository(
     fun observeTracks(playlistId: String): Flow<List<TrackEntity>> = dao.observeTracks(playlistId)
 
     suspend fun refreshPlaylists() {
-        val playlists = apiClient.fetchLibraryPlaylists().map {
+        val fetched = withContext(Dispatchers.IO) { apiClient.fetchLibraryPlaylists() }
+        val playlists = fetched.map {
             PlaylistEntity(id = it.id, title = it.title, thumbnailUrl = it.thumbnailUrl, trackCount = it.trackCount)
         }
         dao.replacePlaylists(playlists)
     }
 
     suspend fun refreshTracks(playlistId: String) {
-        val tracks = apiClient.fetchPlaylistTracks(playlistId).map {
+        val fetched = withContext(Dispatchers.IO) { apiClient.fetchPlaylistTracks(playlistId) }
+        val tracks = fetched.map {
             TrackEntity(
                 playlistId = playlistId,
                 videoId = it.videoId,
