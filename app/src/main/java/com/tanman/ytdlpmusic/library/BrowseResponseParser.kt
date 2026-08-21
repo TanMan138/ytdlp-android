@@ -9,7 +9,8 @@ object BrowseResponseParser {
         val items = navigateToGridItems(root)
             ?: throw LibraryParseException("Could not locate playlist grid items in browse response")
         val results = mutableListOf<LibraryPlaylist>()
-        for (i in 0 until items.length()) {
+        // Index 0 is YouTube Music's "New playlist" creation tile, not a real playlist; skip it.
+        for (i in 1 until items.length()) {
             val item = items.optJSONObject(i)?.optJSONObject("musicTwoRowItemRenderer") ?: continue
             val playlist = parsePlaylistItem(item) ?: continue
             results.add(playlist)
@@ -41,7 +42,7 @@ object BrowseResponseParser {
         val title = firstRun.optString("text", null) ?: return null
         val browseId = firstRun.optJSONObject("navigationEndpoint")
             ?.optJSONObject("browseEndpoint")
-            ?.optString("browseId") ?: return null
+            ?.optString("browseId", null) ?: return null
         val id = if (browseId.startsWith("VL")) browseId.substring(2) else browseId
 
         val thumbnails = item.optJSONObject("thumbnailRenderer")
@@ -120,7 +121,7 @@ object BrowseResponseParser {
             ?.optJSONObject("musicPlayButtonRenderer")
             ?.optJSONObject("playNavigationEndpoint")
             ?.optJSONObject("watchEndpoint")
-            ?.optString("videoId") ?: return null
+            ?.optString("videoId", null) ?: return null
 
         val flexColumns = item.optJSONArray("flexColumns") ?: return null
         var title: String? = null

@@ -30,6 +30,69 @@ class BrowseResponseParserTest {
     }
 
     @Test
+    fun parsePlaylists_skipsCreationTileAndMalformedItems() {
+        // Item 0 is YouTube Music's "New playlist" creation tile (no navigationEndpoint at all).
+        // Item 1 is a real-looking item that is missing browseId (malformed) and must be skipped.
+        // Item 2 is a genuinely valid playlist and must be the only one returned.
+        val json = """
+            {
+              "contents": {
+                "singleColumnBrowseResultsRenderer": {
+                  "tabs": [
+                    {
+                      "tabRenderer": {
+                        "content": {
+                          "sectionListRenderer": {
+                            "contents": [
+                              {
+                                "gridRenderer": {
+                                  "items": [
+                                    {
+                                      "musicTwoRowItemRenderer": {
+                                        "title": { "runs": [ { "text": "New playlist" } ] }
+                                      }
+                                    },
+                                    {
+                                      "musicTwoRowItemRenderer": {
+                                        "title": { "runs": [ { "text": "Malformed Playlist" } ] }
+                                      }
+                                    },
+                                    {
+                                      "musicTwoRowItemRenderer": {
+                                        "title": {
+                                          "runs": [
+                                            {
+                                              "text": "Valid Playlist",
+                                              "navigationEndpoint": {
+                                                "browseEndpoint": { "browseId": "VLPLvalid456" }
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+        """.trimIndent()
+
+        val playlists = BrowseResponseParser.parsePlaylists(json)
+
+        assertEquals(1, playlists.size)
+        assertEquals("PLvalid456", playlists[0].id)
+        assertEquals("Valid Playlist", playlists[0].title)
+    }
+
+    @Test
     fun parseTracks_extractsVideoIdTitleArtistDurationThumbnail() {
         val json = loadFixture("playlist_tracks_response.json")
 
