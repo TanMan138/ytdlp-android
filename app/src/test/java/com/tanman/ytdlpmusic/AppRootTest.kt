@@ -29,5 +29,9 @@ private fun fakeAuthenticatedRepository(): com.tanman.ytdlpmusic.auth.AuthReposi
         override fun load() = data
         override fun clear() { data = null }
     }
-    return com.tanman.ytdlpmusic.auth.AuthRepository(storage)
+    val cookieProvider = object : com.tanman.ytdlpmusic.auth.CookieProvider {
+        override fun getCookie(url: String): String? = null
+        override fun clearCookies() {}
+    }
+    return com.tanman.ytdlpmusic.auth.AuthRepository(storage, cookieProvider)
 }

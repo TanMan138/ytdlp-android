@@ -22,12 +22,16 @@ import androidx.compose.ui.unit.dp
 import com.tanman.ytdlpmusic.auth.AuthRepository
 import com.tanman.ytdlpmusic.auth.EncryptedPrefsAuthStorage
 import com.tanman.ytdlpmusic.auth.LoginWebViewScreen
+import com.tanman.ytdlpmusic.auth.WebViewCookieProvider
 import com.tanman.ytdlpmusic.ui.theme.YtdlpMusicTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val authRepository = AuthRepository(EncryptedPrefsAuthStorage(applicationContext))
+        val authRepository = AuthRepository(
+            EncryptedPrefsAuthStorage(applicationContext),
+            WebViewCookieProvider()
+        )
         setContent {
             YtdlpMusicTheme {
                 AppRoot(authRepository)

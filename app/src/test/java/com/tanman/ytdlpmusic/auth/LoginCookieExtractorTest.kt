@@ -6,6 +6,7 @@ import org.junit.Test
 
 private class FakeCookieProvider(private val cookie: String?) : CookieProvider {
     override fun getCookie(url: String): String? = cookie
+    override fun clearCookies() {}
 }
 
 class LoginCookieExtractorTest {
