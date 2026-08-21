@@ -31,4 +31,16 @@ class SapisidHasherTest {
         val cookie = "HSID=abc; SSID=def"
         assertNull(SapisidHasher.extractSapisid(cookie))
     }
+
+    @Test
+    fun extractSapisid_fallsBackToSapisid_whenSecure3pApisidAbsent() {
+        val cookie = "HSID=abc; SAPISID=plainvalue; SSID=def"
+        assertEquals("plainvalue", SapisidHasher.extractSapisid(cookie))
+    }
+
+    @Test
+    fun extractSapisid_prefersSecure3pApisid_whenBothPresent() {
+        val cookie = "SAPISID=plainvalue; __Secure-3PAPISID=securevalue"
+        assertEquals("securevalue", SapisidHasher.extractSapisid(cookie))
+    }
 }

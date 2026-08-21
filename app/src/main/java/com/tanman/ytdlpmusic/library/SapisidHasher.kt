@@ -11,9 +11,10 @@ object SapisidHasher {
     }
 
     fun extractSapisid(cookieString: String): String? {
-        return cookieString.split(";")
-            .map { it.trim() }
-            .firstOrNull { it.startsWith("__Secure-3PAPISID=") }
+        val cookies = cookieString.split(";").map { it.trim() }
+        cookies.firstOrNull { it.startsWith("__Secure-3PAPISID=") }
+            ?.let { return it.substringAfter("=") }
+        return cookies.firstOrNull { it.startsWith("SAPISID=") }
             ?.substringAfter("=")
     }
 }
