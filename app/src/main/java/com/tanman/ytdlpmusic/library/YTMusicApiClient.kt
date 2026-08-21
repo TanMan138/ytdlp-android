@@ -1,10 +1,10 @@
 package com.tanman.ytdlpmusic.library
 
-class YTMusicApiClient(
+open class YTMusicApiClient(
     private val transport: HttpTransport,
     private val cookieString: String
 ) {
-    fun fetchLibraryPlaylists(): List<LibraryPlaylist> {
+    open fun fetchLibraryPlaylists(): List<LibraryPlaylist> {
         val results = mutableListOf<LibraryPlaylist>()
         var continuation: String? = null
         var browseId: String? = "FEmusic_liked_playlists"
@@ -18,9 +18,9 @@ class YTMusicApiClient(
         return results
     }
 
-    fun fetchLikedSongs(): List<LibraryTrack> = fetchPlaylistTracks("LM")
+    open fun fetchLikedSongs(): List<LibraryTrack> = fetchPlaylistTracks("LM")
 
-    fun fetchPlaylistTracks(playlistId: String): List<LibraryTrack> {
+    open fun fetchPlaylistTracks(playlistId: String): List<LibraryTrack> {
         val results = mutableListOf<LibraryTrack>()
         var continuation: String? = null
         var browseId: String? = if (playlistId.startsWith("VL")) playlistId else "VL$playlistId"
