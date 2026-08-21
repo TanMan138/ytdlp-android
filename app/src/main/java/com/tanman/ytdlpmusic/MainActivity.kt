@@ -3,32 +3,76 @@ package com.tanman.ytdlpmusic
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Button
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.tanman.ytdlpmusic.auth.AuthRepository
+import com.tanman.ytdlpmusic.auth.EncryptedPrefsAuthStorage
+import com.tanman.ytdlpmusic.auth.LoginWebViewScreen
 import com.tanman.ytdlpmusic.ui.theme.YtdlpMusicTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val authRepository = AuthRepository(EncryptedPrefsAuthStorage(applicationContext))
         setContent {
             YtdlpMusicTheme {
-                AppRoot()
+                AppRoot(authRepository)
             }
         }
     }
 }
 
 @Composable
-fun AppRoot() {
+fun AppRoot(authRepository: AuthRepository) {
+    var isAuthenticated by remember { mutableStateOf(authRepository.isAuthenticated()) }
+
     Surface(modifier = Modifier.fillMaxSize()) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(text = stringResource(R.string.app_greeting))
+        if (isAuthenticated) {
+            SignedInScreen(
+                onSignOut = {
+                    authRepository.signOut()
+                    isAuthenticated = false
+                }
+            )
+        } else {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(text = stringResource(R.string.app_greeting))
+                    LoginWebViewScreen(
+                        authRepository = authRepository,
+                        onLoginSuccess = { isAuthenticated = true }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SignedInScreen(onSignOut: () -> Unit) {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(text = "Signed in")
+            Button(onClick = onSignOut) {
+                Text(text = "Sign out")
+            }
         }
     }
 }

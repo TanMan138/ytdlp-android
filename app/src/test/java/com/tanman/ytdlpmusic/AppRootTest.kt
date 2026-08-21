@@ -16,7 +16,18 @@ class AppRootTest {
 
     @Test
     fun appRoot_displaysGreeting() {
-        composeRule.setContent { AppRoot() }
-        composeRule.onNodeWithText("Ytdlp Music").assertExists()
+        composeRule.setContent { AppRoot(fakeAuthenticatedRepository()) }
+        composeRule.onNodeWithText("Signed in").assertExists()
     }
+}
+
+private fun fakeAuthenticatedRepository(): com.tanman.ytdlpmusic.auth.AuthRepository {
+    val storage = object : com.tanman.ytdlpmusic.auth.AuthStorage {
+        private var data: com.tanman.ytdlpmusic.auth.AuthData? =
+            com.tanman.ytdlpmusic.auth.AuthData("SAPISID=xyz789", 0L)
+        override fun save(authData: com.tanman.ytdlpmusic.auth.AuthData) { data = authData }
+        override fun load() = data
+        override fun clear() { data = null }
+    }
+    return com.tanman.ytdlpmusic.auth.AuthRepository(storage)
 }
