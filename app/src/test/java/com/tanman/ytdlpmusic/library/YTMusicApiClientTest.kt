@@ -44,4 +44,25 @@ class YTMusicApiClientTest {
         assertEquals(1, tracks.size)
         assertEquals(1, transport.requestedBodies.size)
     }
+
+    @Test
+    fun fetchPlaylistTracks_fetchesBothPages_usingLegacyContinuationShape() {
+        val transport = FakeHttpTransport(
+            mapOf(
+                "initial" to loadFixture("playlist_tracks_page1_with_continuation_response.json"),
+                "continuation" to loadFixture("playlist_tracks_continuation_page_response.json")
+            )
+        )
+        val client = YTMusicApiClient(transport, "__Secure-3PAPISID=xyz789")
+
+        val tracks = client.fetchPlaylistTracks("PLtest123")
+
+        assertEquals(2, tracks.size)
+        assertEquals(setOf("abc123XYZ", "page2VideoId"), tracks.map { it.videoId }.toSet())
+        assertEquals(setOf("Great Song Title", "Second Page Song"), tracks.map { it.title }.toSet())
+        assertEquals(2, transport.requestedBodies.size)
+        assertEquals(false, transport.requestedBodies[0].contains("\"continuation\""))
+        assertEquals(true, transport.requestedBodies[1].contains("\"continuation\""))
+        assertEquals(false, transport.requestedBodies[1].contains("\"browseId\""))
+    }
 }

@@ -17,6 +17,12 @@ object BrowseResponseParser {
     }
 
     private fun navigateToGridItems(root: JSONObject): JSONArray? {
+        navigateToInitialGridItems(root)?.let { return it }
+        navigateToLegacyContinuationItems(root)?.let { return it }
+        return navigateToActionsContinuationItems(root)
+    }
+
+    private fun navigateToInitialGridItems(root: JSONObject): JSONArray? {
         return root.optJSONObject("contents")
             ?.optJSONObject("singleColumnBrowseResultsRenderer")
             ?.optJSONArray("tabs")?.optJSONObject(0)
@@ -66,6 +72,12 @@ object BrowseResponseParser {
     }
 
     private fun navigateToShelfItems(root: JSONObject): JSONArray? {
+        navigateToInitialShelfItems(root)?.let { return it }
+        navigateToLegacyContinuationItems(root)?.let { return it }
+        return navigateToActionsContinuationItems(root)
+    }
+
+    private fun navigateToInitialShelfItems(root: JSONObject): JSONArray? {
         return root.optJSONObject("contents")
             ?.optJSONObject("singleColumnBrowseResultsRenderer")
             ?.optJSONArray("tabs")?.optJSONObject(0)
@@ -75,6 +87,28 @@ object BrowseResponseParser {
             ?.optJSONArray("contents")?.optJSONObject(0)
             ?.optJSONObject("musicPlaylistShelfRenderer")
             ?.optJSONArray("contents")
+    }
+
+    // Shared by navigateToGridItems and navigateToShelfItems: the legacy continuation-page shape
+    // uses the same set of renderer type keys (legacyContinuationTypeKeys, also used by
+    // findLegacyContinuationToken) but different renderers store their items under either
+    // "contents" or "items", so both are tried.
+    private fun navigateToLegacyContinuationItems(root: JSONObject): JSONArray? {
+        val continuationContents = root.optJSONObject("continuationContents") ?: return null
+        for (typeKey in legacyContinuationTypeKeys) {
+            val container = continuationContents.optJSONObject(typeKey) ?: continue
+            container.optJSONArray("contents")?.let { return it }
+            container.optJSONArray("items")?.let { return it }
+        }
+        return null
+    }
+
+    // Shared by navigateToGridItems and navigateToShelfItems: the 2025-style continuation-page shape.
+    private fun navigateToActionsContinuationItems(root: JSONObject): JSONArray? {
+        val actions = root.optJSONArray("onResponseReceivedActions") ?: return null
+        return actions.optJSONObject(0)
+            ?.optJSONObject("appendContinuationItemsAction")
+            ?.optJSONArray("continuationItems")
     }
 
     private fun parseTrackItem(item: JSONObject): LibraryTrack? {

@@ -8,11 +8,16 @@ open class YTMusicApiClient(
         val results = mutableListOf<LibraryPlaylist>()
         var continuation: String? = null
         var browseId: String? = "FEmusic_liked_playlists"
+        var pageCount = 0
         while (true) {
             val json = sendBrowseRequest(browseId, continuation)
-            results.addAll(BrowseResponseParser.parsePlaylists(json))
+            val pageItems = BrowseResponseParser.parsePlaylists(json)
+            results.addAll(pageItems)
             continuation = BrowseResponseParser.findContinuationToken(json)
+            pageCount++
             if (continuation == null) break
+            if (pageItems.isEmpty()) break
+            if (pageCount >= MAX_PAGES) break
             browseId = null
         }
         return results
@@ -24,14 +29,23 @@ open class YTMusicApiClient(
         val results = mutableListOf<LibraryTrack>()
         var continuation: String? = null
         var browseId: String? = if (playlistId.startsWith("VL")) playlistId else "VL$playlistId"
+        var pageCount = 0
         while (true) {
             val json = sendBrowseRequest(browseId, continuation)
-            results.addAll(BrowseResponseParser.parseTracks(json))
+            val pageItems = BrowseResponseParser.parseTracks(json)
+            results.addAll(pageItems)
             continuation = BrowseResponseParser.findContinuationToken(json)
+            pageCount++
             if (continuation == null) break
+            if (pageItems.isEmpty()) break
+            if (pageCount >= MAX_PAGES) break
             browseId = null
         }
         return results
+    }
+
+    private companion object {
+        const val MAX_PAGES = 200
     }
 
     private fun sendBrowseRequest(browseId: String?, continuation: String?): String {
