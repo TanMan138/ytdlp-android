@@ -13,9 +13,13 @@ private const val LOGIN_URL = "https://music.youtube.com"
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun LoginWebViewScreen(authRepository: AuthRepository, onLoginSuccess: () -> Unit) {
+fun LoginWebViewScreen(
+    authRepository: AuthRepository,
+    onLoginSuccess: () -> Unit,
+    modifier: Modifier = Modifier.fillMaxSize()
+) {
     AndroidView(
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier,
         factory = { context ->
             CookieManager.getInstance().setAcceptCookie(true)
             WebView(context).apply {
