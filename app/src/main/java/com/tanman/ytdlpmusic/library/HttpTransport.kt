@@ -24,3 +24,5 @@ class OkHttpTransport(private val client: OkHttpClient = OkHttpClient()) : HttpT
 }
 
 class LibraryAuthExpiredException(message: String) : Exception(message)
+
+class LibraryParseException(message: String) : Exception(message)

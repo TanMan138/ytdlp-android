@@ -2,6 +2,7 @@ package com.tanman.ytdlpmusic.library
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -41,6 +42,20 @@ class BrowseResponseParserTest {
         assertEquals("Cool Artist", track.artist)
         assertEquals(225000L, track.durationMs)
         assertEquals("https://example.com/track_thumb.jpg", track.thumbnailUrl)
+    }
+
+    @Test
+    fun parsePlaylists_throwsLibraryParseException_whenNoRecognizableShape() {
+        assertThrows(LibraryParseException::class.java) {
+            BrowseResponseParser.parsePlaylists("""{"unexpected": "shape"}""")
+        }
+    }
+
+    @Test
+    fun parseTracks_throwsLibraryParseException_whenNoRecognizableShape() {
+        assertThrows(LibraryParseException::class.java) {
+            BrowseResponseParser.parseTracks("""{"unexpected": "shape"}""")
+        }
     }
 
     @Test

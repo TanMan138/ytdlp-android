@@ -6,7 +6,8 @@ import org.json.JSONObject
 object BrowseResponseParser {
     fun parsePlaylists(json: String): List<LibraryPlaylist> {
         val root = JSONObject(json)
-        val items = navigateToGridItems(root) ?: return emptyList()
+        val items = navigateToGridItems(root)
+            ?: throw LibraryParseException("Could not locate playlist grid items in browse response")
         val results = mutableListOf<LibraryPlaylist>()
         for (i in 0 until items.length()) {
             val item = items.optJSONObject(i)?.optJSONObject("musicTwoRowItemRenderer") ?: continue
@@ -61,7 +62,8 @@ object BrowseResponseParser {
 
     fun parseTracks(json: String): List<LibraryTrack> {
         val root = JSONObject(json)
-        val items = navigateToShelfItems(root) ?: return emptyList()
+        val items = navigateToShelfItems(root)
+            ?: throw LibraryParseException("Could not locate track shelf items in browse response")
         val results = mutableListOf<LibraryTrack>()
         for (i in 0 until items.length()) {
             val item = items.optJSONObject(i)?.optJSONObject("musicResponsiveListItemRenderer") ?: continue
