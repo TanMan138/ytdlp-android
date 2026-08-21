@@ -27,6 +27,8 @@ jobs:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          APP_VERSION_NAME: ${{ github.ref_name }}
+          APP_VERSION_CODE: ${{ github.run_number }}
         run: ./gradlew assembleRelease
       - name: Remove decoded keystore
         if: always()
