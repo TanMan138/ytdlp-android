@@ -1,0 +1,30 @@
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+build/
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+*.keystore
+*.jks
+keystore.properties
+
+# AI assistant config/instructions, local-only, never committed
+CLAUDE.md
+AGENTS.md
+.claude/
+.clinerules/
+.cursor/
+.cursorrules
+.opencode/
+.superpowers/
+.windsurf/
+.playwright-mcp/
+docs/superpowers/
+.github/copilot-instructions.md
+
+# local AI working docs, never committed
+docs/
