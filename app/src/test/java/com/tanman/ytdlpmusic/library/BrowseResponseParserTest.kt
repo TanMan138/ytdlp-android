@@ -48,4 +48,10 @@ class BrowseResponseParserTest {
         val json = loadFixture("playlist_tracks_response.json")
         assertNull(BrowseResponseParser.findContinuationToken(json))
     }
+
+    @Test
+    fun findContinuationToken_returnsLegacyToken_whenOnlyLegacyShapePresent() {
+        val json = loadFixture("playlist_tracks_legacy_continuation_response.json")
+        assertEquals("LEGACY_TOKEN_123", BrowseResponseParser.findContinuationToken(json))
+    }
 }

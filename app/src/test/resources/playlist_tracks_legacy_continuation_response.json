@@ -1,0 +1,13 @@
+{
+  "continuationContents": {
+    "musicPlaylistShelfContinuation": {
+      "continuations": [
+        {
+          "nextContinuationData": {
+            "continuation": "LEGACY_TOKEN_123"
+          }
+        }
+      ]
+    }
+  }
+}

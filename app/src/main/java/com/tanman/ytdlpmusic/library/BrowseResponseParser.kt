@@ -137,6 +137,11 @@ object BrowseResponseParser {
 
     fun findContinuationToken(json: String): String? {
         val root = JSONObject(json)
+        findContinuationTokenFromActions(root)?.let { return it }
+        return findLegacyContinuationToken(root)
+    }
+
+    private fun findContinuationTokenFromActions(root: JSONObject): String? {
         val actions = root.optJSONArray("onResponseReceivedActions") ?: return null
         val continuationItems = actions.optJSONObject(0)
             ?.optJSONObject("appendContinuationItemsAction")
@@ -146,5 +151,26 @@ object BrowseResponseParser {
             ?.optJSONObject("continuationEndpoint")
             ?.optJSONObject("continuationCommand")
             ?.optString("token")
+    }
+
+    private val legacyContinuationTypeKeys = listOf(
+        "musicPlaylistShelfContinuation",
+        "musicShelfContinuation",
+        "gridContinuation"
+    )
+
+    private fun findLegacyContinuationToken(root: JSONObject): String? {
+        val continuationContents = root.optJSONObject("continuationContents") ?: return null
+        for (typeKey in legacyContinuationTypeKeys) {
+            val continuation = continuationContents.optJSONObject(typeKey)
+                ?.optJSONArray("continuations")
+                ?.optJSONObject(0) ?: continue
+            for (key in continuation.keys()) {
+                if (!key.endsWith("ContinuationData")) continue
+                val token = continuation.optJSONObject(key)?.optString("continuation")
+                if (!token.isNullOrEmpty()) return token
+            }
+        }
+        return null
     }
 }
