@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.documentfile.provider.DocumentFile
 import androidx.work.CoroutineWorker
@@ -71,12 +72,17 @@ class DownloadWorker(
             }
 
             val downloadedFile = workDir.listFiles { f -> f.name == "$videoId.mp3" }?.firstOrNull()
-                ?: return@withContext Result.failure(failureData("yt-dlp did not produce an mp3 file"))
+                ?: run {
+                    cookieFile.delete()
+                    return@withContext retryOrFail(null, "yt-dlp did not produce an mp3 file")
+                }
 
             Id3v2Tagger.tag(downloadedFile, track.title, track.artist, track.album)
 
             val copied = copyToDestination(folderUriString, folderName, downloadedFile)
-            if (!copied) return@withContext Result.retry()
+            if (!copied) {
+                return@withContext retryOrFail(downloadedFile, "failed to copy to output folder", cookieFile)
+            }
 
             db.downloadedTrackDao().markDownloaded(
                 DownloadedTrackEntity(videoId, playlistId, System.currentTimeMillis())
@@ -88,11 +94,21 @@ class DownloadWorker(
             Result.success()
         } catch (e: Exception) {
             cookieFile.delete()
-            if (runAttemptCount < MAX_ATTEMPTS) {
+            if (runAttemptCount < MAX_ATTEMPTS - 1) {
                 Result.retry()
             } else {
                 Result.failure(failureData(e.message ?: "download failed"))
             }
+        }
+    }
+
+    private fun retryOrFail(fileToDeleteOnFailure: File?, failureReason: String, cookieFileToDeleteOnFailure: File? = null): Result {
+        return if (runAttemptCount < MAX_ATTEMPTS - 1) {
+            Result.retry()
+        } else {
+            fileToDeleteOnFailure?.delete()
+            cookieFileToDeleteOnFailure?.delete()
+            Result.failure(failureData(failureReason))
         }
     }
 
@@ -116,18 +132,22 @@ class DownloadWorker(
     private fun failureData(reason: String) = Data.Builder().putString(KEY_FAILURE_REASON, reason).build()
 
     private suspend fun setForegroundSafely() {
-        val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Downloads", NotificationManager.IMPORTANCE_LOW)
-            )
+        try {
+            val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                manager.createNotificationChannel(
+                    NotificationChannel(CHANNEL_ID, "Downloads", NotificationManager.IMPORTANCE_LOW)
+                )
+            }
+            val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
+                .setContentTitle("Downloading music")
+                .setSmallIcon(android.R.drawable.stat_sys_download)
+                .setOngoing(true)
+                .build()
+            setForeground(ForegroundInfo(NOTIFICATION_ID, notification))
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to start foreground notification for download", e)
         }
-        val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
-            .setContentTitle("Downloading music")
-            .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setOngoing(true)
-            .build()
-        setForeground(ForegroundInfo(NOTIFICATION_ID, notification))
     }
 
     companion object {
@@ -138,5 +158,6 @@ class DownloadWorker(
         private const val CHANNEL_ID = "downloads"
         private const val NOTIFICATION_ID = 4201
         private const val MAX_ATTEMPTS = 3
+        private const val TAG = "DownloadWorker"
     }
 }
