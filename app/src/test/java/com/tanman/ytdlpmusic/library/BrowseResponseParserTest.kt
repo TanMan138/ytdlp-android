@@ -158,6 +158,95 @@ class BrowseResponseParserTest {
     }
 
     @Test
+    fun parseTracks_fallsBackToArtist_whenBrowseEndpointHasNoRecognizedPageType() {
+        // The "artist" flex column here has a browseEndpoint whose pageType is
+        // MUSIC_PAGE_TYPE_USER_CHANNEL (e.g. an auto-generated "Topic" channel or uploader
+        // channel), not MUSIC_PAGE_TYPE_ARTIST. The parser must still fall back to treating
+        // any non-album browseEndpoint column as the artist, rather than dropping it.
+        val json = """
+            {
+              "contents": {
+                "singleColumnBrowseResultsRenderer": {
+                  "tabs": [
+                    {
+                      "tabRenderer": {
+                        "content": {
+                          "sectionListRenderer": {
+                            "contents": [
+                              {
+                                "musicPlaylistShelfRenderer": {
+                                  "contents": [
+                                    {
+                                      "musicResponsiveListItemRenderer": {
+                                        "overlay": {
+                                          "musicItemThumbnailOverlayRenderer": {
+                                            "content": {
+                                              "musicPlayButtonRenderer": {
+                                                "playNavigationEndpoint": {
+                                                  "watchEndpoint": { "videoId": "fallback123" }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        "flexColumns": [
+                                          {
+                                            "musicResponsiveListItemFlexColumnRenderer": {
+                                              "text": {
+                                                "runs": [
+                                                  {
+                                                    "text": "Fallback Song Title",
+                                                    "navigationEndpoint": { "watchEndpoint": { "videoId": "fallback123" } }
+                                                  }
+                                                ]
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "musicResponsiveListItemFlexColumnRenderer": {
+                                              "text": {
+                                                "runs": [
+                                                  {
+                                                    "text": "Topic Channel Artist",
+                                                    "navigationEndpoint": {
+                                                      "browseEndpoint": {
+                                                        "browseId": "UCtopicchannel",
+                                                        "browseEndpointContextSupportedConfigs": {
+                                                          "browseEndpointContextMusicConfig": { "pageType": "MUSIC_PAGE_TYPE_USER_CHANNEL" }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                ]
+                                              }
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+        """.trimIndent()
+
+        val tracks = BrowseResponseParser.parseTracks(json)
+
+        assertEquals(1, tracks.size)
+        assertEquals("fallback123", tracks[0].videoId)
+        assertEquals("Fallback Song Title", tracks[0].title)
+        assertEquals("Topic Channel Artist", tracks[0].artist)
+    }
+
+    @Test
     fun parsePlaylists_throwsLibraryParseException_whenNoRecognizableShape() {
         assertThrows(LibraryParseException::class.java) {
             BrowseResponseParser.parsePlaylists("""{"unexpected": "shape"}""")

@@ -142,8 +142,8 @@ object BrowseResponseParser {
                 ?.optString("pageType")
             when {
                 navEndpoint?.has("watchEndpoint") == true -> title = text
-                pageType == "MUSIC_PAGE_TYPE_ARTIST" -> artist = text
                 pageType == "MUSIC_PAGE_TYPE_ALBUM" -> album = text
+                navEndpoint?.has("browseEndpoint") == true -> artist = text
             }
         }
         if (title == null) return null
