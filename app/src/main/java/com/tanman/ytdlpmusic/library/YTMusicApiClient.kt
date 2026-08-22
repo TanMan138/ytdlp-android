@@ -10,8 +10,9 @@ open class YTMusicApiClient(
         var browseId: String? = "FEmusic_liked_playlists"
         var pageCount = 0
         while (true) {
+            val isInitialPage = continuation == null
             val json = sendBrowseRequest(browseId, continuation)
-            val pageItems = BrowseResponseParser.parsePlaylists(json)
+            val pageItems = BrowseResponseParser.parsePlaylists(json, isInitialPage = isInitialPage)
             results.addAll(pageItems)
             continuation = BrowseResponseParser.findContinuationToken(json)
             pageCount++

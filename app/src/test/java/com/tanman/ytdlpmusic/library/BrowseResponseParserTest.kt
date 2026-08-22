@@ -93,6 +93,55 @@ class BrowseResponseParserTest {
     }
 
     @Test
+    fun parsePlaylists_continuationPage_keepsAllItems_noCreationTileToSkip() {
+        // Continuation pages never contain the "New playlist" creation tile, so with
+        // isInitialPage = false, both real playlist items here must be returned - none dropped.
+        val json = """
+            {
+              "continuationContents": {
+                "gridContinuation": {
+                  "items": [
+                    {
+                      "musicTwoRowItemRenderer": {
+                        "title": {
+                          "runs": [
+                            {
+                              "text": "Continuation Playlist One",
+                              "navigationEndpoint": {
+                                "browseEndpoint": { "browseId": "VLPLcont1" }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "musicTwoRowItemRenderer": {
+                        "title": {
+                          "runs": [
+                            {
+                              "text": "Continuation Playlist Two",
+                              "navigationEndpoint": {
+                                "browseEndpoint": { "browseId": "VLPLcont2" }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+        """.trimIndent()
+
+        val playlists = BrowseResponseParser.parsePlaylists(json, isInitialPage = false)
+
+        assertEquals(2, playlists.size)
+        assertEquals(setOf("PLcont1", "PLcont2"), playlists.map { it.id }.toSet())
+    }
+
+    @Test
     fun parseTracks_extractsVideoIdTitleArtistDurationThumbnail() {
         val json = loadFixture("playlist_tracks_response.json")
 

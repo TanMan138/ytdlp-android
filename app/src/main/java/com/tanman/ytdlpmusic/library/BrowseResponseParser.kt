@@ -4,13 +4,15 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 object BrowseResponseParser {
-    fun parsePlaylists(json: String): List<LibraryPlaylist> {
+    fun parsePlaylists(json: String, isInitialPage: Boolean = true): List<LibraryPlaylist> {
         val root = JSONObject(json)
         val items = navigateToGridItems(root)
             ?: throw LibraryParseException("Could not locate playlist grid items in browse response")
         val results = mutableListOf<LibraryPlaylist>()
-        // Index 0 is YouTube Music's "New playlist" creation tile, not a real playlist; skip it.
-        for (i in 1 until items.length()) {
+        // Index 0 of the INITIAL page is YouTube Music's "New playlist" creation tile, not a
+        // real playlist; skip it. Continuation pages never contain this tile, so don't skip there.
+        val startIndex = if (isInitialPage) 1 else 0
+        for (i in startIndex until items.length()) {
             val item = items.optJSONObject(i)?.optJSONObject("musicTwoRowItemRenderer") ?: continue
             val playlist = parsePlaylistItem(item) ?: continue
             results.add(playlist)
