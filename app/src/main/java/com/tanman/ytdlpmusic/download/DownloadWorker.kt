@@ -18,8 +18,6 @@ import com.tanman.ytdlpmusic.auth.EncryptedPrefsAuthStorage
 import com.tanman.ytdlpmusic.auth.WebViewCookieProvider
 import com.tanman.ytdlpmusic.library.LibraryDatabase
 import com.yausername.youtubedl_android.YoutubeDL
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
 
 class DownloadWorker(
@@ -27,19 +25,20 @@ class DownloadWorker(
     params: WorkerParameters
 ) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        val videoId = inputData.getString(KEY_VIDEO_ID) ?: return@withContext Result.failure()
-        val playlistId = inputData.getString(KEY_PLAYLIST_ID) ?: return@withContext Result.failure()
+    override suspend fun doWork(): Result {
+        val videoId = inputData.getString(KEY_VIDEO_ID) ?: return Result.failure()
+        val playlistId = inputData.getString(KEY_PLAYLIST_ID) ?: return Result.failure()
+        val tempKey = "${playlistId}_${videoId}"
 
         setForegroundSafely()
 
         val db = LibraryDatabase.getInstance(applicationContext)
         if (db.downloadedTrackDao().isDownloaded(videoId, playlistId)) {
-            return@withContext Result.success()
+            return Result.success()
         }
 
         val track = db.libraryDao().getTrack(playlistId, videoId)
-            ?: return@withContext Result.failure(failureData("track not found in library cache"))
+            ?: return Result.failure(failureData("track not found in library cache"))
         val playlist = db.libraryDao().getPlaylist(playlistId)
         val folderName = sanitizeFolderName(
             playlist?.title ?: if (playlistId == "LM") "Liked Songs" else playlistId
@@ -47,15 +46,15 @@ class DownloadWorker(
 
         val authRepository = AuthRepository(EncryptedPrefsAuthStorage(applicationContext), WebViewCookieProvider())
         val cookieString = authRepository.getCookieString()
-            ?: return@withContext Result.failure(failureData("not signed in"))
+            ?: return Result.failure(failureData("not signed in"))
 
         val settings = DownloadSettings(applicationContext)
         val folderUriString = settings.getOutputFolderUri()
-            ?: return@withContext Result.failure(failureData("no output folder selected"))
+            ?: return Result.failure(failureData("no output folder selected"))
 
         val workDir = File(applicationContext.filesDir, "downloads/tmp").apply { mkdirs() }
-        val cookieFile = File(workDir, "$videoId.cookies.txt")
-        val outputTemplate = File(workDir, "$videoId.%(ext)s").absolutePath
+        val cookieFile = File(workDir, "$tempKey.cookies.txt")
+        val outputTemplate = File(workDir, "$tempKey.%(ext)s").absolutePath
 
         try {
             CookieFileWriter.write(cookieString, cookieFile)
@@ -66,22 +65,22 @@ class DownloadWorker(
                 outputPathTemplate = outputTemplate,
                 audioFormat = AudioFormat.MP3
             )
-            val response = YoutubeDL.getInstance().execute(request, videoId)
+            val response = YoutubeDL.getInstance().execute(request, tempKey)
             if (response.exitCode != 0) {
                 throw IllegalStateException("yt-dlp exited with code ${response.exitCode}: ${response.err}")
             }
 
-            val downloadedFile = workDir.listFiles { f -> f.name == "$videoId.mp3" }?.firstOrNull()
+            val downloadedFile = workDir.listFiles { f -> f.name == "$tempKey.mp3" }?.firstOrNull()
                 ?: run {
                     cookieFile.delete()
-                    return@withContext retryOrFail(null, "yt-dlp did not produce an mp3 file")
+                    return retryOrFail(null, "yt-dlp did not produce an mp3 file")
                 }
 
             Id3v2Tagger.tag(downloadedFile, track.title, track.artist, track.album)
 
             val copied = copyToDestination(folderUriString, folderName, downloadedFile)
             if (!copied) {
-                return@withContext retryOrFail(downloadedFile, "failed to copy to output folder", cookieFile)
+                return retryOrFail(downloadedFile, "failed to copy to output folder", cookieFile)
             }
 
             db.downloadedTrackDao().markDownloaded(
@@ -91,10 +90,10 @@ class DownloadWorker(
             downloadedFile.delete()
             cookieFile.delete()
 
-            Result.success()
+            return Result.success()
         } catch (e: Exception) {
             cookieFile.delete()
-            if (runAttemptCount < MAX_ATTEMPTS - 1) {
+            return if (runAttemptCount < MAX_ATTEMPTS - 1) {
                 Result.retry()
             } else {
                 Result.failure(failureData(e.message ?: "download failed"))
@@ -144,7 +143,7 @@ class DownloadWorker(
                 .setSmallIcon(android.R.drawable.stat_sys_download)
                 .setOngoing(true)
                 .build()
-            setForeground(ForegroundInfo(NOTIFICATION_ID, notification))
+            setForeground(ForegroundInfo(id.hashCode(), notification))
         } catch (e: Exception) {
             Log.w(TAG, "Failed to start foreground notification for download", e)
         }
@@ -156,7 +155,6 @@ class DownloadWorker(
         const val KEY_FAILURE_REASON = "failure_reason"
         const val WORK_TAG = "download"
         private const val CHANNEL_ID = "downloads"
-        private const val NOTIFICATION_ID = 4201
         private const val MAX_ATTEMPTS = 3
         private const val TAG = "DownloadWorker"
     }

@@ -15,6 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.concurrent.Executor
+import java.util.concurrent.Executors
 
 private class FixedApiClient(private val playlists: List<LibraryPlaylist>) :
     YTMusicApiClient(object : HttpTransport {
@@ -33,7 +34,7 @@ class AppRootTest {
     fun appRoot_displaysLibraryNav_whenAuthenticated() {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
             .allowMainThreadQueries()
-            .setQueryExecutor(Executor { it.run() })
+            .setQueryExecutor(Executors.newSingleThreadExecutor())
             .setTransactionExecutor(Executor { it.run() })
             .build()
 

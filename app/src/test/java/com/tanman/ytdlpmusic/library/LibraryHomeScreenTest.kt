@@ -74,7 +74,7 @@ class LibraryHomeScreenTest {
     fun libraryHomeScreen_clickingLikedSongs_invokesCallbackWithLm(): Unit = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
             .allowMainThreadQueries()
-            .setQueryExecutor(Executor { it.run() })
+            .setQueryExecutor(Executors.newSingleThreadExecutor())
             .setTransactionExecutor(Executor { it.run() })
             .build()
         val apiClient = FixedYTMusicApiClient(emptyList())
@@ -82,6 +82,9 @@ class LibraryHomeScreenTest {
 
         var clickedId: String? = null
         composeRule.setContent { LibraryHomeScreen(repository = repository, onPlaylistClick = { clickedId = it }) }
+        composeRule.waitUntil(timeoutMillis = 5000) {
+            composeRule.onAllNodesWithText("Liked Songs").fetchSemanticsNodes().isNotEmpty()
+        }
 
         composeRule.onNodeWithText("Liked Songs").performClick()
 

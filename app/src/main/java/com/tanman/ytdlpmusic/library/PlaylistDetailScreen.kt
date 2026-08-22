@@ -29,9 +29,18 @@ fun PlaylistDetailScreen(
     val tracks by repository.observeTracks(playlistId).collectAsState(initial = emptyList())
     val selected = remember { mutableStateOf(setOf<String>()) }
 
-    LaunchedEffect(playlistId) { repository.refreshTracks(playlistId) }
+    var refreshError by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(playlistId) {
+        refreshError = try {
+            repository.refreshTracks(playlistId)
+            null
+        } catch (e: Exception) {
+            "Couldn't refresh: ${e.message}"
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
+        refreshError?.let { Text(text = it) }
         LazyColumn(modifier = Modifier.weight(1f)) {
             items(tracks) { track ->
                 Row(

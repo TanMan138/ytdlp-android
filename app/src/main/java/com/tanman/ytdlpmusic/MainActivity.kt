@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.lifecycleScope
 import com.tanman.ytdlpmusic.auth.AuthRepository
 import com.tanman.ytdlpmusic.auth.EncryptedPrefsAuthStorage
 import com.tanman.ytdlpmusic.auth.LoginWebViewScreen
@@ -41,20 +40,10 @@ import com.tanman.ytdlpmusic.library.OkHttpTransport
 import com.tanman.ytdlpmusic.library.PlaylistDetailScreen
 import com.tanman.ytdlpmusic.library.YTMusicApiClient
 import com.tanman.ytdlpmusic.ui.theme.YtdlpMusicTheme
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                com.yausername.youtubedl_android.YoutubeDL.getInstance().init(applicationContext)
-                com.yausername.ffmpeg.FFmpeg.getInstance().init(applicationContext)
-            } catch (e: com.yausername.youtubedl_android.YoutubeDLException) {
-                android.util.Log.e("MainActivity", "failed to initialize youtubedl-android", e)
-            }
-        }
         val authRepository = AuthRepository(
             EncryptedPrefsAuthStorage(applicationContext),
             WebViewCookieProvider()

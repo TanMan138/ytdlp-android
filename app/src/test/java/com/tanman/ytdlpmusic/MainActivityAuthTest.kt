@@ -19,6 +19,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.concurrent.Executor
+import java.util.concurrent.Executors
 
 private class FakeAuthStorage(initial: AuthData?) : AuthStorage {
     private var data: AuthData? = initial
@@ -48,7 +49,7 @@ class MainActivityAuthTest {
     private fun newDb() =
         Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
             .allowMainThreadQueries()
-            .setQueryExecutor(Executor { it.run() })
+            .setQueryExecutor(Executors.newSingleThreadExecutor())
             .setTransactionExecutor(Executor { it.run() })
             .build()
 
