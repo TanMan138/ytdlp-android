@@ -16,6 +16,9 @@ android {
         versionCode = (System.getenv("APP_VERSION_CODE")?.toIntOrNull()) ?: 1
         versionName = System.getenv("APP_VERSION_NAME") ?: "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        ndk {
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+        }
     }
 
     signingConfigs {
@@ -79,6 +82,8 @@ dependencies {
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
+    implementation(libs.youtubedl.library)
+    implementation(libs.youtubedl.ffmpeg)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
