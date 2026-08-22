@@ -10,6 +10,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.Executor
 
 private class FixedYTMusicApiClient(private val playlists: List<LibraryPlaylist>) :
     YTMusicApiClient(FixedHttpTransport(), "cookie") {
@@ -30,6 +31,8 @@ class LibraryHomeScreenTest {
     fun libraryHomeScreen_showsPlaylistTitles_afterRefresh(): Unit = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
             .allowMainThreadQueries()
+            .setQueryExecutor(Executor { it.run() })
+            .setTransactionExecutor(Executor { it.run() })
             .build()
         val apiClient = FixedYTMusicApiClient(listOf(LibraryPlaylist("PL1", "Road Trip Mix", null, 10)))
         val repository = LibraryRepository(db.libraryDao(), apiClient)

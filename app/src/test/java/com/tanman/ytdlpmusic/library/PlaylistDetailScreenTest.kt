@@ -12,6 +12,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.Executor
 
 private class FixedTracksApiClient(private val tracks: List<LibraryTrack>) :
     YTMusicApiClient(FixedTracksTransport(), "cookie") {
@@ -32,6 +33,8 @@ class PlaylistDetailScreenTest {
     fun playlistDetailScreen_selectingTrack_confirmsWithSelectedVideoIds(): Unit = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
             .allowMainThreadQueries()
+            .setQueryExecutor(Executor { it.run() })
+            .setTransactionExecutor(Executor { it.run() })
             .build()
         val apiClient = FixedTracksApiClient(listOf(LibraryTrack("v1", "Song One", "Artist One", 180000L, null)))
         val repository = LibraryRepository(db.libraryDao(), apiClient)
