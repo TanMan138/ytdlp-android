@@ -152,6 +152,7 @@ class BrowseResponseParserTest {
         assertEquals("abc123XYZ", track.videoId)
         assertEquals("Great Song Title", track.title)
         assertEquals("Cool Artist", track.artist)
+        assertEquals("Great Album", track.album)
         assertEquals(225000L, track.durationMs)
         assertEquals("https://example.com/track_thumb.jpg", track.thumbnailUrl)
     }

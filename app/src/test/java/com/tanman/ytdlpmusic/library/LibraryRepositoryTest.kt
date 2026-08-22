@@ -16,7 +16,7 @@ private class FakeYTMusicApiClient : YTMusicApiClient(FakeHttpTransportForRepoTe
         listOf(LibraryPlaylist("PL1", "Test Playlist", null, 2))
 
     override fun fetchPlaylistTracks(playlistId: String): List<LibraryTrack> =
-        listOf(LibraryTrack("v1", "Song One", "Artist One", 180000L, null))
+        listOf(LibraryTrack("v1", "Song One", "Artist One", null, 180000L, null))
 }
 
 private class FakeHttpTransportForRepoTest : HttpTransport {

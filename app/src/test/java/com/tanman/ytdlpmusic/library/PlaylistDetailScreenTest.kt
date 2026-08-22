@@ -36,7 +36,7 @@ class PlaylistDetailScreenTest {
             .setQueryExecutor(Executor { it.run() })
             .setTransactionExecutor(Executor { it.run() })
             .build()
-        val apiClient = FixedTracksApiClient(listOf(LibraryTrack("v1", "Song One", "Artist One", 180000L, null)))
+        val apiClient = FixedTracksApiClient(listOf(LibraryTrack("v1", "Song One", "Artist One", null, 180000L, null)))
         val repository = LibraryRepository(db.libraryDao(), apiClient)
         repository.refreshTracks("PL1")
 

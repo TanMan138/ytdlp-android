@@ -49,6 +49,20 @@
                                     ]
                                   }
                                 }
+                              },
+                              {
+                                "musicResponsiveListItemFlexColumnRenderer": {
+                                  "text": {
+                                    "runs": [
+                                      {
+                                        "text": "Great Album",
+                                        "navigationEndpoint": {
+                                          "browseEndpoint": { "browseId": "MPREtest_album", "browseEndpointContextSupportedConfigs": { "browseEndpointContextMusicConfig": { "pageType": "MUSIC_PAGE_TYPE_ALBUM" } } }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
                               }
                             ],
                             "fixedColumns": [

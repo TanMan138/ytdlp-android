@@ -8,6 +8,7 @@ data class TrackEntity(
     val videoId: String,
     val title: String,
     val artist: String,
+    val album: String?,
     val durationMs: Long?,
     val thumbnailUrl: String?
 )

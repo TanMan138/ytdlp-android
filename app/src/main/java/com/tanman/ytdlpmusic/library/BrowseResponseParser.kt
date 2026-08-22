@@ -128,6 +128,7 @@ object BrowseResponseParser {
         val flexColumns = item.optJSONArray("flexColumns") ?: return null
         var title: String? = null
         var artist: String? = null
+        var album: String? = null
         for (i in 0 until flexColumns.length()) {
             val column = flexColumns.optJSONObject(i)
                 ?.optJSONObject("musicResponsiveListItemFlexColumnRenderer")
@@ -135,9 +136,14 @@ object BrowseResponseParser {
                 ?.optJSONArray("runs")?.optJSONObject(0) ?: continue
             val text = column.optString("text", null) ?: continue
             val navEndpoint = column.optJSONObject("navigationEndpoint")
+            val pageType = navEndpoint?.optJSONObject("browseEndpoint")
+                ?.optJSONObject("browseEndpointContextSupportedConfigs")
+                ?.optJSONObject("browseEndpointContextMusicConfig")
+                ?.optString("pageType")
             when {
                 navEndpoint?.has("watchEndpoint") == true -> title = text
-                navEndpoint?.has("browseEndpoint") == true -> artist = text
+                pageType == "MUSIC_PAGE_TYPE_ARTIST" -> artist = text
+                pageType == "MUSIC_PAGE_TYPE_ALBUM" -> album = text
             }
         }
         if (title == null) return null
@@ -159,6 +165,7 @@ object BrowseResponseParser {
             videoId = videoId,
             title = title,
             artist = artist ?: "",
+            album = album,
             durationMs = durationMs,
             thumbnailUrl = thumbnailUrl
         )

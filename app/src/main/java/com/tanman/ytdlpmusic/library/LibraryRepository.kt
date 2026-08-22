@@ -28,6 +28,7 @@ class LibraryRepository(
                 videoId = it.videoId,
                 title = it.title,
                 artist = it.artist,
+                album = it.album,
                 durationMs = it.durationMs,
                 thumbnailUrl = it.thumbnailUrl
             )
