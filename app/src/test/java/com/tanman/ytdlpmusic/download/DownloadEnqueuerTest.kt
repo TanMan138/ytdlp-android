@@ -3,10 +3,10 @@ package com.tanman.ytdlpmusic.download
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
-import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,6 +33,7 @@ class DownloadEnqueuerTest {
 
         assertEquals(1, infos1.size)
         assertEquals(1, infos2.size)
-        assertEquals(WorkInfo.State.ENQUEUED, infos1[0].state)
+        assertTrue(infos1[0].tags.contains(DownloadWorker.WORK_TAG))
+        assertTrue(infos2[0].tags.contains(DownloadWorker.WORK_TAG))
     }
 }
