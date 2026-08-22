@@ -2,11 +2,26 @@ package com.tanman.ytdlpmusic
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.tanman.ytdlpmusic.library.LibraryDatabase
+import com.tanman.ytdlpmusic.library.LibraryPlaylist
+import com.tanman.ytdlpmusic.library.LibraryRepository
+import com.tanman.ytdlpmusic.library.YTMusicApiClient
+import com.tanman.ytdlpmusic.library.HttpTransport
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.Executor
+
+private class FixedApiClient(private val playlists: List<LibraryPlaylist>) :
+    YTMusicApiClient(object : HttpTransport {
+        override fun post(url: String, headers: Map<String, String>, jsonBody: String) = "{}"
+    }, "cookie") {
+    override fun fetchLibraryPlaylists(): List<LibraryPlaylist> = playlists
+}
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -15,9 +30,23 @@ class AppRootTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun appRoot_displaysGreeting() {
-        composeRule.setContent { AppRoot(fakeAuthenticatedRepository()) }
-        composeRule.onNodeWithText("Signed in").assertExists()
+    fun appRoot_displaysLibraryNav_whenAuthenticated() {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
+            .allowMainThreadQueries()
+            .setQueryExecutor(Executor { it.run() })
+            .setTransactionExecutor(Executor { it.run() })
+            .build()
+
+        composeRule.setContent {
+            AppRoot(
+                authRepository = fakeAuthenticatedRepository(),
+                database = db,
+                libraryRepositoryFactory = { LibraryRepository(db.libraryDao(), FixedApiClient(emptyList())) }
+            )
+        }
+
+        composeRule.onNodeWithText("Library").assertExists()
+        composeRule.onNodeWithText("Liked Songs").assertExists()
     }
 }
 

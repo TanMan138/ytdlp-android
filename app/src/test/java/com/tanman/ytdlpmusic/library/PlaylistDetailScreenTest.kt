@@ -1,6 +1,7 @@
 package com.tanman.ytdlpmusic.library
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.room.Room
@@ -13,6 +14,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.concurrent.Executor
+import java.util.concurrent.Executors
 
 private class FixedTracksApiClient(private val tracks: List<LibraryTrack>) :
     YTMusicApiClient(FixedTracksTransport(), "cookie") {
@@ -33,12 +35,11 @@ class PlaylistDetailScreenTest {
     fun playlistDetailScreen_selectingTrack_confirmsWithSelectedVideoIds(): Unit = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
             .allowMainThreadQueries()
-            .setQueryExecutor(Executor { it.run() })
+            .setQueryExecutor(Executors.newSingleThreadExecutor())
             .setTransactionExecutor(Executor { it.run() })
             .build()
         val apiClient = FixedTracksApiClient(listOf(LibraryTrack("v1", "Song One", "Artist One", null, 180000L, null)))
         val repository = LibraryRepository(db.libraryDao(), apiClient)
-        repository.refreshTracks("PL1")
 
         var confirmed: List<String>? = null
         composeRule.setContent {
@@ -47,6 +48,9 @@ class PlaylistDetailScreenTest {
                 playlistId = "PL1",
                 onSelectionConfirmed = { confirmed = it }
             )
+        }
+        composeRule.waitUntil(timeoutMillis = 5000) {
+            composeRule.onAllNodesWithText("Song One").fetchSemanticsNodes().isNotEmpty()
         }
 
         composeRule.onNodeWithText("Song One").assertExists()

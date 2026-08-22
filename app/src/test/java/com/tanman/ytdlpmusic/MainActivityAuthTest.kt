@@ -2,15 +2,23 @@ package com.tanman.ytdlpmusic
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
 import com.tanman.ytdlpmusic.auth.AuthData
 import com.tanman.ytdlpmusic.auth.AuthRepository
 import com.tanman.ytdlpmusic.auth.AuthStorage
 import com.tanman.ytdlpmusic.auth.CookieProvider
+import com.tanman.ytdlpmusic.library.HttpTransport
+import com.tanman.ytdlpmusic.library.LibraryDatabase
+import com.tanman.ytdlpmusic.library.LibraryPlaylist
+import com.tanman.ytdlpmusic.library.LibraryRepository
+import com.tanman.ytdlpmusic.library.YTMusicApiClient
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.Executor
 
 private class FakeAuthStorage(initial: AuthData?) : AuthStorage {
     private var data: AuthData? = initial
@@ -24,23 +32,49 @@ private class FakeCookieProvider : CookieProvider {
     override fun clearCookies() {}
 }
 
+private class AuthTestFixedApiClient(private val playlists: List<LibraryPlaylist>) :
+    YTMusicApiClient(object : HttpTransport {
+        override fun post(url: String, headers: Map<String, String>, jsonBody: String) = "{}"
+    }, "cookie") {
+    override fun fetchLibraryPlaylists(): List<LibraryPlaylist> = playlists
+}
+
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class MainActivityAuthTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    private fun newDb() =
+        Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
+            .allowMainThreadQueries()
+            .setQueryExecutor(Executor { it.run() })
+            .setTransactionExecutor(Executor { it.run() })
+            .build()
+
     @Test
-    fun appRoot_showsSignedInState_whenAuthenticated() {
+    fun appRoot_showsLibraryNav_whenAuthenticated() {
         val repo = AuthRepository(FakeAuthStorage(AuthData("SAPISID=xyz789", 0L)), FakeCookieProvider())
-        composeRule.setContent { AppRoot(repo) }
-        composeRule.onNodeWithText("Signed in").assertExists()
+        val db = newDb()
+
+        composeRule.setContent {
+            AppRoot(
+                authRepository = repo,
+                database = db,
+                libraryRepositoryFactory = { LibraryRepository(db.libraryDao(), AuthTestFixedApiClient(emptyList())) }
+            )
+        }
+
+        composeRule.onNodeWithText("Library").assertExists()
     }
 
     @Test
     fun appRoot_showsLoginPrompt_whenNotAuthenticated() {
         val repo = AuthRepository(FakeAuthStorage(null), FakeCookieProvider())
-        composeRule.setContent { AppRoot(repo) }
+        val db = newDb()
+
+        composeRule.setContent { AppRoot(authRepository = repo, database = db) }
+
         composeRule.onNodeWithText("Ytdlp Music").assertExists()
     }
 }

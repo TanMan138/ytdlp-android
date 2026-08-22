@@ -29,7 +29,11 @@ open class YTMusicApiClient(
     open fun fetchPlaylistTracks(playlistId: String): List<LibraryTrack> {
         val results = mutableListOf<LibraryTrack>()
         var continuation: String? = null
-        var browseId: String? = if (playlistId.startsWith("VL")) playlistId else "VL$playlistId"
+        var browseId: String? = when {
+            playlistId == "LM" -> playlistId
+            playlistId.startsWith("VL") -> playlistId
+            else -> "VL$playlistId"
+        }
         var pageCount = 0
         while (true) {
             val json = sendBrowseRequest(browseId, continuation)

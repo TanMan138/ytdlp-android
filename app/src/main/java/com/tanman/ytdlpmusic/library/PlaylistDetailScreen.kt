@@ -11,6 +11,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +28,8 @@ fun PlaylistDetailScreen(
 ) {
     val tracks by repository.observeTracks(playlistId).collectAsState(initial = emptyList())
     val selected = remember { mutableStateOf(setOf<String>()) }
+
+    LaunchedEffect(playlistId) { repository.refreshTracks(playlistId) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         LazyColumn(modifier = Modifier.weight(1f)) {

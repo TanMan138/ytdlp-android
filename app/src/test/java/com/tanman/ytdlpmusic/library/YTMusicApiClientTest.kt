@@ -65,4 +65,14 @@ class YTMusicApiClientTest {
         assertEquals(true, transport.requestedBodies[1].contains("\"continuation\""))
         assertEquals(false, transport.requestedBodies[1].contains("\"browseId\""))
     }
+
+    @Test
+    fun fetchPlaylistTracks_likedSongs_usesBareLmBrowseId() {
+        val transport = FakeHttpTransport(mapOf("initial" to loadFixture("playlist_tracks_response.json")))
+        val client = YTMusicApiClient(transport, "__Secure-3PAPISID=xyz789")
+
+        client.fetchPlaylistTracks("LM")
+
+        assertEquals(true, transport.requestedBodies[0].contains("\"browseId\":\"LM\""))
+    }
 }
