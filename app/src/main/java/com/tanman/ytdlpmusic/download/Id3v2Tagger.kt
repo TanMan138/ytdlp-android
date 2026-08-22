@@ -51,7 +51,9 @@ object Id3v2Tagger {
         if (hasExtendedHeader) {
             if (pos + 4 > tagTotalSize) return null
             val extSize = if (majorVersion >= 4) synchsafeToInt(data, pos) else bigEndianToInt(data, pos)
-            pos += 4 + extSize
+            pos += if (majorVersion >= 4) extSize else 4 + extSize
+            // Validate extSize and pos after extended header skip
+            if (extSize < 0 || pos < 10 || pos > tagTotalSize) return null
         }
 
         val frames = mutableListOf<Frame>()

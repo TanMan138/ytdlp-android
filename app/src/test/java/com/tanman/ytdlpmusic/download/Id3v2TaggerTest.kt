@@ -94,4 +94,63 @@ class Id3v2TaggerTest {
         assertTrue(file.readBytes().contentEquals(original))
         file.delete()
     }
+
+    @Test
+    fun tag_v23_malformedExtendedHeaderSize_leavesFileUntouched() {
+        // v2.3 tag with extended header flag set but malformed size (high bit set -> negative when interpreted as signed big-endian)
+        // This would cause pos to go negative without the fix, leading to uncaught exception
+        val header = byteArrayOf('I'.code.toByte(), 'D'.code.toByte(), '3'.code.toByte(), 0x03, 0x00, 0x40.toByte()) +
+            synchsafe(100)
+        // Extended header size with high bit set (will decode to negative in bigEndianToInt)
+        val malformedExtHeader = byteArrayOf(0x80.toByte(), 0x00, 0x00, 0x00) + ByteArray(96)
+        val original = header + malformedExtHeader
+
+        val file = File.createTempFile("tagger_test_bad_ext", ".mp3")
+        file.writeBytes(original)
+
+        Id3v2Tagger.tag(file, "Title", "Artist", "Album")
+
+        assertTrue(file.readBytes().contentEquals(original))
+        file.delete()
+    }
+
+    @Test
+    fun tag_v24_withExtendedHeader_preservesFramesAfter() {
+        // v2.4 tag with extended header to test version-specific extended-header size handling
+        // In v2.4, extended header size includes the 4-byte size field itself
+        val extHeaderSize = 8 // synchsafe(8): includes the 4-byte size field + 4 bytes of data
+        val extHeaderData = byteArrayOf(0x01, 0x02, 0x03, 0x04)
+
+        // Build APIC frame that comes after extended header
+        val apicBody = byteArrayOf(0x01, 0x02, 0x03, 0x04)
+        val apicFrame = buildFrame("APIC", apicBody)
+
+        // Build the tag body: extended header size (synchsafe) + extended header data + APIC frame
+        val tagBody = ByteArrayOutputStream()
+        tagBody.write(synchsafe(extHeaderSize))
+        tagBody.write(extHeaderData)
+        tagBody.write(apicFrame)
+        val tagBodyBytes = tagBody.toByteArray()
+
+        // Build ID3v2.4.0 header with extended header flag
+        val header = byteArrayOf('I'.code.toByte(), 'D'.code.toByte(), '3'.code.toByte(), 0x04, 0x00, 0x40.toByte()) +
+            synchsafe(tagBodyBytes.size)
+
+        val audio = byteArrayOf(0x11, 0x22, 0x33, 0x44)
+        val input = header + tagBodyBytes + audio
+
+        val file = File.createTempFile("tagger_test_v24_ext", ".mp3")
+        file.writeBytes(input)
+
+        Id3v2Tagger.tag(file, "New Title", "New Artist", "New Album")
+
+        val output = file.readBytes()
+        // Verify APIC frame was preserved (would be lost or corrupted without the fix)
+        assertTrue(latin1(output).contains("APIC"))
+        // Verify audio data is preserved
+        val trailing = output.copyOfRange(output.size - audio.size, output.size)
+        assertTrue(trailing.contentEquals(audio))
+
+        file.delete()
+    }
 }
