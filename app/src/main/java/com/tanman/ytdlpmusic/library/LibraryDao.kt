@@ -15,6 +15,12 @@ interface LibraryDao {
     @Query("SELECT * FROM tracks WHERE playlistId = :playlistId")
     fun observeTracks(playlistId: String): Flow<List<TrackEntity>>
 
+    @Query("SELECT * FROM tracks WHERE playlistId = :playlistId AND videoId = :videoId")
+    suspend fun getTrack(playlistId: String, videoId: String): TrackEntity?
+
+    @Query("SELECT * FROM playlists WHERE id = :playlistId")
+    suspend fun getPlaylist(playlistId: String): PlaylistEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPlaylists(playlists: List<PlaylistEntity>)
 
