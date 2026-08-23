@@ -1,7 +1,12 @@
 package com.tanman.ytdlpmusic.download
 
+import android.content.Context
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.test.core.app.ApplicationProvider
+import androidx.work.Configuration
+import androidx.work.testing.WorkManagerTestInitHelper
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.robolectric.RobolectricTestRunner
@@ -19,6 +24,12 @@ import org.robolectric.annotation.Config
 class DownloadQueueScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Before
+    fun setUp() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        WorkManagerTestInitHelper.initializeTestWorkManager(context, Configuration.Builder().build())
+    }
 
     @Test
     fun downloadQueueScreen_showsEmptyState_whenNoWork() {

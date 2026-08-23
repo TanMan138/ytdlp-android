@@ -13,6 +13,7 @@ import com.tanman.ytdlpmusic.library.LibraryDatabase
 import com.tanman.ytdlpmusic.library.LibraryPlaylist
 import com.tanman.ytdlpmusic.library.LibraryRepository
 import com.tanman.ytdlpmusic.library.YTMusicApiClient
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,6 +47,14 @@ class MainActivityAuthTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    private lateinit var db: LibraryDatabase
+
+    @After
+    fun tearDown() {
+        composeRule.waitForIdle()
+        db.close()
+    }
+
     private fun newDb() =
         Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
             .allowMainThreadQueries()
@@ -56,7 +65,7 @@ class MainActivityAuthTest {
     @Test
     fun appRoot_showsLibraryNav_whenAuthenticated() {
         val repo = AuthRepository(FakeAuthStorage(AuthData("SAPISID=xyz789", 0L)), FakeCookieProvider())
-        val db = newDb()
+        db = newDb()
 
         composeRule.setContent {
             AppRoot(
@@ -72,7 +81,7 @@ class MainActivityAuthTest {
     @Test
     fun appRoot_showsLoginPrompt_whenNotAuthenticated() {
         val repo = AuthRepository(FakeAuthStorage(null), FakeCookieProvider())
-        val db = newDb()
+        db = newDb()
 
         composeRule.setContent { AppRoot(authRepository = repo, database = db) }
 

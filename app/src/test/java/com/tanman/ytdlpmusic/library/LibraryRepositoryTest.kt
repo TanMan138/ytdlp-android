@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -35,6 +36,11 @@ class LibraryRepositoryTest {
             .allowMainThreadQueries()
             .build()
         repository = LibraryRepository(db.libraryDao(), FakeYTMusicApiClient())
+    }
+
+    @After
+    fun tearDown() {
+        db.close()
     }
 
     @Test

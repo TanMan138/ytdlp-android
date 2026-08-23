@@ -7,6 +7,7 @@ import androidx.compose.ui.test.performClick
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -31,9 +32,17 @@ class LibraryHomeScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    private lateinit var db: LibraryDatabase
+
+    @After
+    fun tearDown() {
+        composeRule.waitForIdle()
+        db.close()
+    }
+
     @Test
     fun libraryHomeScreen_showsPlaylistTitles_afterRefresh(): Unit = runBlocking {
-        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
+        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
             .allowMainThreadQueries()
             .setQueryExecutor(Executors.newSingleThreadExecutor())
             .setTransactionExecutor(Executor { it.run() })
@@ -51,7 +60,7 @@ class LibraryHomeScreenTest {
 
     @Test
     fun libraryHomeScreen_clickingPlaylist_invokesCallbackWithId(): Unit = runBlocking {
-        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
+        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
             .allowMainThreadQueries()
             .setQueryExecutor(Executors.newSingleThreadExecutor())
             .setTransactionExecutor(Executor { it.run() })
@@ -72,7 +81,7 @@ class LibraryHomeScreenTest {
 
     @Test
     fun libraryHomeScreen_clickingLikedSongs_invokesCallbackWithLm(): Unit = runBlocking {
-        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
+        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
             .allowMainThreadQueries()
             .setQueryExecutor(Executors.newSingleThreadExecutor())
             .setTransactionExecutor(Executor { it.run() })

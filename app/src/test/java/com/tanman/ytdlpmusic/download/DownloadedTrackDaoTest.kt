@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.tanman.ytdlpmusic.library.LibraryDatabase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -18,6 +19,8 @@ import java.util.concurrent.Executor
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class DownloadedTrackDaoTest {
+    private lateinit var db: LibraryDatabase
+
     private fun buildDb(): LibraryDatabase {
         return Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
             .allowMainThreadQueries()
@@ -26,9 +29,15 @@ class DownloadedTrackDaoTest {
             .build()
     }
 
+    @After
+    fun tearDown() {
+        db.close()
+    }
+
     @Test
     fun isDownloaded_returnsFalse_beforeMarking_andTrue_after() = runBlocking {
-        val dao = buildDb().downloadedTrackDao()
+        db = buildDb()
+        val dao = db.downloadedTrackDao()
 
         assertFalse(dao.isDownloaded("v1", "PL1"))
 
@@ -39,7 +48,8 @@ class DownloadedTrackDaoTest {
 
     @Test
     fun isDownloaded_isScopedToPlaylist_sameTrackDifferentPlaylist() = runBlocking {
-        val dao = buildDb().downloadedTrackDao()
+        db = buildDb()
+        val dao = db.downloadedTrackDao()
 
         dao.markDownloaded(DownloadedTrackEntity("v1", "PL1", 1000L))
 
@@ -49,7 +59,8 @@ class DownloadedTrackDaoTest {
 
     @Test
     fun observeDownloaded_emitsMarkedEntitiesForPlaylist() = runBlocking {
-        val dao = buildDb().downloadedTrackDao()
+        db = buildDb()
+        val dao = db.downloadedTrackDao()
 
         dao.markDownloaded(DownloadedTrackEntity("v1", "PL1", 1000L))
 

@@ -17,7 +17,9 @@ import com.tanman.ytdlpmusic.auth.AuthRepository
 import com.tanman.ytdlpmusic.auth.EncryptedPrefsAuthStorage
 import com.tanman.ytdlpmusic.auth.WebViewCookieProvider
 import com.tanman.ytdlpmusic.library.LibraryDatabase
+import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
+import com.yausername.youtubedl_android.YoutubeDLException
 import java.io.File
 
 class DownloadWorker(
@@ -58,6 +60,13 @@ class DownloadWorker(
 
         try {
             CookieFileWriter.write(cookieString, cookieFile)
+
+            try {
+                YoutubeDL.getInstance().init(applicationContext)
+                FFmpeg.getInstance().init(applicationContext)
+            } catch (e: YoutubeDLException) {
+                return Result.failure(failureData("yt-dlp initialization failed: ${e.message}"))
+            }
 
             val request = DownloadRequestBuilder.build(
                 videoUrl = "https://music.youtube.com/watch?v=$videoId",

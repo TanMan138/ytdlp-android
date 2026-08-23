@@ -9,6 +9,7 @@ import com.tanman.ytdlpmusic.library.LibraryPlaylist
 import com.tanman.ytdlpmusic.library.LibraryRepository
 import com.tanman.ytdlpmusic.library.YTMusicApiClient
 import com.tanman.ytdlpmusic.library.HttpTransport
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,9 +31,17 @@ class AppRootTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    private lateinit var db: LibraryDatabase
+
+    @After
+    fun tearDown() {
+        composeRule.waitForIdle()
+        db.close()
+    }
+
     @Test
     fun appRoot_displaysLibraryNav_whenAuthenticated() {
-        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
+        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
             .allowMainThreadQueries()
             .setQueryExecutor(Executors.newSingleThreadExecutor())
             .setTransactionExecutor(Executor { it.run() })
