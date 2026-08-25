@@ -67,12 +67,24 @@ class YTMusicApiClientTest {
     }
 
     @Test
-    fun fetchPlaylistTracks_likedSongs_usesBareLmBrowseId() {
+    fun fetchPlaylistTracks_likedSongs_usesVllmBrowseId() {
         val transport = FakeHttpTransport(mapOf("initial" to loadFixture("playlist_tracks_response.json")))
         val client = YTMusicApiClient(transport, "__Secure-3PAPISID=xyz789")
 
         client.fetchPlaylistTracks("LM")
 
-        assertEquals(true, transport.requestedBodies[0].contains("\"browseId\":\"LM\""))
+        assertEquals(true, transport.requestedBodies[0].contains("\"browseId\":\"VLLM\""))
+    }
+
+    @Test
+    fun fetchPlaylistTracks_parsesTwoColumnLayout_usedByLikedSongs() {
+        val transport = FakeHttpTransport(mapOf("initial" to loadFixture("playlist_tracks_two_column_response.json")))
+        val client = YTMusicApiClient(transport, "__Secure-3PAPISID=xyz789")
+
+        val tracks = client.fetchPlaylistTracks("LM")
+
+        assertEquals(1, tracks.size)
+        assertEquals("abc123XYZ", tracks[0].videoId)
+        assertEquals("Great Song Title", tracks[0].title)
     }
 }

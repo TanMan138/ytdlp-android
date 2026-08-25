@@ -78,6 +78,7 @@ object BrowseResponseParser {
 
     private fun navigateToShelfItems(root: JSONObject): JSONArray? {
         navigateToInitialShelfItems(root)?.let { return it }
+        navigateToTwoColumnShelfItems(root)?.let { return it }
         navigateToLegacyContinuationItems(root)?.let { return it }
         return navigateToActionsContinuationItems(root)
     }
@@ -88,6 +89,19 @@ object BrowseResponseParser {
             ?.optJSONArray("tabs")?.optJSONObject(0)
             ?.optJSONObject("tabRenderer")
             ?.optJSONObject("content")
+            ?.optJSONObject("sectionListRenderer")
+            ?.optJSONArray("contents")?.optJSONObject(0)
+            ?.optJSONObject("musicPlaylistShelfRenderer")
+            ?.optJSONArray("contents")
+    }
+
+    // Liked Songs ("VLLM") is served as a two-column layout instead of the single-column shape
+    // regular playlists use — same terminal musicPlaylistShelfRenderer.contents shape, different
+    // path to reach it. Confirmed against a real live response (not a hand-built fixture).
+    private fun navigateToTwoColumnShelfItems(root: JSONObject): JSONArray? {
+        return root.optJSONObject("contents")
+            ?.optJSONObject("twoColumnBrowseResultsRenderer")
+            ?.optJSONObject("secondaryContents")
             ?.optJSONObject("sectionListRenderer")
             ?.optJSONArray("contents")?.optJSONObject(0)
             ?.optJSONObject("musicPlaylistShelfRenderer")
