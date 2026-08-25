@@ -74,7 +74,9 @@ class DownloadWorker(
                 outputPathTemplate = outputTemplate,
                 audioFormat = AudioFormat.MP3
             )
-            val response = YoutubeDL.getInstance().execute(request, tempKey)
+            val response = YoutubeDL.getInstance().execute(request, tempKey) { progress, etaSeconds, line ->
+                Log.d(TAG, "yt-dlp progress=$progress eta=$etaSeconds line=$line")
+            }
             if (response.exitCode != 0) {
                 throw IllegalStateException("yt-dlp exited with code ${response.exitCode}: ${response.err}")
             }
@@ -152,7 +154,13 @@ class DownloadWorker(
                 .setSmallIcon(android.R.drawable.stat_sys_download)
                 .setOngoing(true)
                 .build()
-            setForeground(ForegroundInfo(id.hashCode(), notification))
+            setForeground(
+                ForegroundInfo(
+                    id.hashCode(),
+                    notification,
+                    android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+                )
+            )
         } catch (e: Exception) {
             Log.w(TAG, "Failed to start foreground notification for download", e)
         }
